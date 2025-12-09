@@ -1,0 +1,57 @@
+version: '3.8' # Baris 1
+
+services:
+  # 1. DATABASE SERVER (MARIADB)
+  db:
+    image: mariadb:10.5
+    container_name: mariadb-db
+    restart: always 
+    environment:
+      MARIADB_ROOT_PASSWORD: my_secure_root_password
+      MARIADB_USER: developer_user
+      MARIADB_PASSWORD: developer_password
+      MARIADB_DATABASE: myapp_db
+    volumes:
+      - dbdata:/var/lib/mysql
+
+  # 2. PHP-FPM SERVICE (menggunakan Dockerfile kustom)
+  app:
+    build: 
+      context: . # Baris ini harus diawali 4 spasi (setelah 2 spasi 'build:')
+    container_name: php-app
+    restart: always
+    volumes:
+      - ./web-ku:/var/www/html # Baris ini harus diawali 4 spasi (setelah 2 spasi 'volumes:')
+    expose:
+      - 9000
+
+  # 3. WEB SERVER (NGINX)
+  web:
+    image: nginx:stable-alpine
+    container_name: nginx-web
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - ./web-ku:/var/www/html
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - app # Pastikan PHP sudah hidup sebelum Nginx
+
+  # 4. DATABASE CLIENT (PHPMYADMIN)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: phpmyadmin-db
+    environment:
+      PMA_HOST: db 
+      MYSQL_ROOT_PASSWORD: my_secure_root_password # Gunakan password root DB
+      MYSQL_USER: developer_user
+      MYSQL_PASSWORD: developer_password
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
+
+# Define volume untuk data MariaDB
+volumes:
+  dbdata:
